@@ -4,6 +4,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - https://raw.githubusercontent.com/open-telemetry/opentelemetry-demo/91356a39d5a0dc601317b55339b7abfafd91b481/kubernetes/opentelemetry-demo.yaml
+  - ingress.yaml
 patches:
   - target:
       group: apps

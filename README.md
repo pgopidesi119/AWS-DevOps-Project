@@ -176,7 +176,7 @@ The repository also includes `docker-compose.minimal.yml` for a smaller local st
 | `docker-compose.minimal.yml` | Instructions for a reduced local stack. |
 | `kubernetes/` | Kubernetes manifests. The checked-in bundle targets an older demo version and should be updated before ArgoCD uses it for this source. |
 | `test/` | Integration and trace-testing assets. |
-| `terraform/` | Terraform modules for creating an AWS VPC and EKS cluster. This creates infrastructure; it does not deploy the app. |
+| `terraform/` | Terraform modules for the AWS VPC, EKS, CloudFront/ALB ingress path, private PostgreSQL, and CloudWatch monitoring. |
 | `argocd/` | ArgoCD Application and Kustomize overlay used to deploy the demo to EKS with images stored in ECR. |
 
 For a first tour, run the app with Docker Compose, open the storefront, and follow the order flow above. Then compare a service folder in `src/` with its corresponding configuration in `kubernetes/`.
@@ -187,7 +187,7 @@ These tools solve different problems:
 
 | Tool | What it manages | In this project |
 | --- | --- | --- |
-| **Terraform** | Cloud infrastructure: the network and machines/platform to run on. | The [`terraform/`](terraform/) directory describes an AWS VPC and an Amazon EKS cluster with a managed node group. |
+| **Terraform** | Cloud infrastructure: the network and machines/platform to run on. | The [`terraform/`](terraform/) directory provisions AWS VPC, EKS, CloudFront/ALB ingress, private PostgreSQL, and CloudWatch monitoring. |
 | **Kubernetes** | Containerized applications running on a cluster. | The [`kubernetes/`](kubernetes/) directory contains YAML manifests describing how Kubernetes should run and connect the demo services. |
 | **Docker Compose** | Containers on one local machine. | The Compose files are the easiest way to try the full demo without creating AWS resources or a Kubernetes cluster. |
 
@@ -208,14 +208,14 @@ The files in this folder are application deployment instructions; they do not cr
 
 Terraform is an *infrastructure as code* tool. Instead of creating cloud resources by hand in the AWS console, you describe them in `.tf` files. Terraform can show a proposed change with `terraform plan`, then create or update resources with `terraform apply`.
 
-Here, Terraform creates the AWS foundation: a VPC (a private network), public and private subnets, network gateways and routes, an EKS control plane (the Kubernetes management service), and a managed group of worker machines. The modules in `terraform/modules/` separate the VPC and EKS definitions so they are easier to understand and reuse.
+Here, Terraform creates the AWS foundation: a VPC, public and private subnets, network gateways and routes, an EKS control plane and managed worker nodes, CloudFront and an ALB in front of an NGINX ingress controller, private PostgreSQL RDS, and CloudWatch monitoring. The modules in `terraform/modules/` separate the VPC, EKS, edge, and database definitions.
 
-**Important:** Terraform in this repository creates the AWS network and cluster; it does not build the application images or install the demo services into Kubernetes. Running the application on EKS also requires making its container images available to the cluster and applying the Kubernetes manifests. Those are separate deployment steps.
+**Important:** Terraform provisions the infrastructure and ingress controller, but does not build application images or install Argo CD. Install Argo CD and deploy the existing application; its overlay includes the frontend Ingress. PostgreSQL credentials are generated in Secrets Manager, but the demo's workloads are not configured to use the provisioned RDS instance by default.
 
 ### How the pieces fit together
 
 1. Use Docker Compose to learn and run the application locally; this does not need AWS.
-2. If you want a cloud cluster, use Terraform to plan and create the AWS network and EKS infrastructure.
+2. If you want a cloud cluster, use Terraform to plan and create the AWS network, EKS platform, edge routing, database, and monitoring.
 3. Make the application images available to that cluster, then deploy the Kubernetes manifests to run the services there.
 
 Creating AWS infrastructure can incur ongoing charges, especially for EKS, NAT gateways, and worker machines. Read [`terraform/README.md`](terraform/README.md) for prerequisites and commands, review the plan before applying, and destroy resources when finished.
@@ -239,7 +239,7 @@ CI is responsible for testing and publishing images. ArgoCD is responsible for d
 
 ### 1. Prepare AWS and provision EKS
 
-Install AWS CLI, Terraform 1.5 or later, and `kubectl`. Configure AWS credentials with permission to create the required VPC, EC2, EKS, and IAM resources. Review [`terraform/README.md`](terraform/README.md), especially its AWS cost warning.
+Install AWS CLI, Terraform 1.5 or later, and `kubectl`. Configure AWS credentials with permission to create the required VPC, EC2, EKS, IAM, RDS, CloudFront, ELB, CloudWatch, and Secrets Manager resources. Review [`terraform/README.md`](terraform/README.md), especially its AWS cost warning.
 
 From the repository root, initialize and review the Terraform plan:
 

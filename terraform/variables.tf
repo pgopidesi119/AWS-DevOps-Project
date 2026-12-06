@@ -34,6 +34,24 @@ variable "cluster_name" {
   default     = "my-eks-cluster"
 }
 
+variable "database_name" {
+  description = "Name of the PostgreSQL database"
+  type        = string
+  default     = "appdb"
+}
+
+variable "database_instance_class" {
+  description = "Instance class for the managed PostgreSQL database"
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "database_deletion_protection" {
+  description = "Whether to prevent accidental deletion of the database"
+  type        = bool
+  default     = false
+}
+
 variable "cluster_version" {
   description = "Kubernetes version for the EKS cluster"
   type        = string
