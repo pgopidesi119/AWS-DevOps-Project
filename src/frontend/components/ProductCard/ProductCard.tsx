@@ -6,7 +6,6 @@ import { Product } from '../../protos/demo';
 import ProductPrice from '../ProductPrice';
 import * as S from './ProductCard.styled';
 import { useState, useEffect } from 'react';
-import { useNumberFlagValue } from '@openfeature/react-sdk';
 
 interface IProps {
   product: Product;
@@ -29,12 +28,11 @@ const ProductCard = ({
     },
   },
 }: IProps) => {
-  const imageSlowLoad = useNumberFlagValue('imageSlowLoad', 0);
   const [imageSrc, setImageSrc] = useState<string>('');
 
   useEffect(() => {
     const headers = new Headers();
-    headers.append('x-envoy-fault-delay-request', imageSlowLoad.toString());
+    headers.append('x-envoy-fault-delay-request', '0');
     headers.append('Cache-Control', 'no-cache')
     const requestInit = {
       method: "GET",
@@ -45,7 +43,7 @@ const ProductCard = ({
     getImageWithHeaders(requestInfo).then(blob => {
       setImageSrc(URL.createObjectURL(blob));
     });
-  }, [imageSlowLoad, picture]);
+  }, [picture]);
 
   return (
     <S.Link href={`/product/${id}`}>

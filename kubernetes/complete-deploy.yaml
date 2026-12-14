@@ -130,32 +130,6 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: opentelemetry-demo-flagd
-  labels:
-    
-    opentelemetry.io/name: opentelemetry-demo-flagd
-    app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/component: flagd
-    app.kubernetes.io/name: opentelemetry-demo-flagd
-    app.kubernetes.io/version: "1.12.0"
-    app.kubernetes.io/part-of: opentelemetry-demo
-spec:
-  type: ClusterIP
-  ports:
-    - port: 8013
-      name: tcp-service
-      targetPort: 8013
-    - port: 4000
-      name: tcp-service-0
-      targetPort: 4000
-  selector:
-    
-    opentelemetry.io/name: opentelemetry-demo-flagd
----
-# Source: opentelemetry-demo/templates/component.yaml
-apiVersion: v1
-kind: Service
-metadata:
   name: opentelemetry-demo-frontend
   labels:
     
@@ -197,29 +171,6 @@ spec:
   selector:
     
     opentelemetry.io/name: opentelemetry-demo-frontendproxy
----
-# Source: opentelemetry-demo/templates/component.yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: opentelemetry-demo-imageprovider
-  labels:
-    
-    opentelemetry.io/name: opentelemetry-demo-imageprovider
-    app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/component: imageprovider
-    app.kubernetes.io/name: opentelemetry-demo-imageprovider
-    app.kubernetes.io/version: "1.12.0"
-    app.kubernetes.io/part-of: opentelemetry-demo
-spec:
-  type: ClusterIP
-  ports:
-    - port: 8081
-      name: tcp-service
-      targetPort: 8081
-  selector:
-    
-    opentelemetry.io/name: opentelemetry-demo-imageprovider
 ---
 # Source: opentelemetry-demo/templates/component.yaml
 apiVersion: v1
@@ -522,10 +473,6 @@ spec:
               value: cumulative
             - name: AD_SERVICE_PORT
               value: "8080"
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: OTEL_LOGS_EXPORTER
@@ -592,10 +539,6 @@ spec:
               value: http://*:$(CART_SERVICE_PORT)
             - name: VALKEY_ADDR
               value: 'opentelemetry-demo-valkey:6379'
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -678,10 +621,6 @@ spec:
               value: 'opentelemetry-demo-shippingservice:8080'
             - name: KAFKA_SERVICE_ADDR
               value: 'opentelemetry-demo-kafka:9092'
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -828,119 +767,6 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: opentelemetry-demo-flagd
-  labels:
-    
-    opentelemetry.io/name: opentelemetry-demo-flagd
-    app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/component: flagd
-    app.kubernetes.io/name: opentelemetry-demo-flagd
-    app.kubernetes.io/version: "1.12.0"
-    app.kubernetes.io/part-of: opentelemetry-demo
-spec:
-  replicas: 1
-  revisionHistoryLimit: 10
-  selector:
-    matchLabels:
-      
-      opentelemetry.io/name: opentelemetry-demo-flagd
-  template:
-    metadata:
-      labels:
-        
-        opentelemetry.io/name: opentelemetry-demo-flagd
-        app.kubernetes.io/instance: opentelemetry-demo
-        app.kubernetes.io/component: flagd
-        app.kubernetes.io/name: opentelemetry-demo-flagd
-    spec:
-      serviceAccountName: opentelemetry-demo
-      containers:
-        - name: flagd
-          image: 'ghcr.io/open-feature/flagd:v0.11.1'
-          imagePullPolicy: IfNotPresent
-          command:
-            - /flagd-build
-            - start
-            - --uri
-            - file:./etc/flagd/demo.flagd.json
-          ports:
-            
-            - containerPort: 8013
-              name: service
-          env:
-            - name: OTEL_SERVICE_NAME
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: metadata.labels['app.kubernetes.io/component']
-            - name: OTEL_COLLECTOR_NAME
-              value: 'opentelemetry-demo-otelcol'
-            - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
-            - name: FLAGD_METRICS_EXPORTER
-              value: otel
-            - name: FLAGD_OTEL_COLLECTOR_URI
-              value: $(OTEL_COLLECTOR_NAME):4317
-            - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=1.12.0
-          resources:
-            limits:
-              memory: 75Mi
-          volumeMounts:
-            - name: config-rw
-              mountPath: /etc/flagd
-        - name: flagdui
-          image: 'ghcr.io/open-telemetry/demo:1.12.0-flagdui'
-          imagePullPolicy: IfNotPresent
-          ports:
-            
-            - containerPort: 4000
-              name: service
-          env:
-            - name: OTEL_SERVICE_NAME
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: metadata.labels['app.kubernetes.io/component']
-            - name: OTEL_COLLECTOR_NAME
-              value: 'opentelemetry-demo-otelcol'
-            - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
-            - name: FLAGD_METRICS_EXPORTER
-              value: otel
-            - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4318
-            - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=1.12.0
-          resources:
-            limits:
-              memory: 75Mi
-          volumeMounts:
-            - mountPath: /app/data
-              name: config-rw
-      initContainers:
-        - command:
-          - sh
-          - -c
-          - cp /config-ro/demo.flagd.json /config-rw/demo.flagd.json && cat /config-rw/demo.flagd.json
-          image: busybox
-          name: init-config
-          volumeMounts:
-          - mountPath: /config-ro
-            name: config-ro
-          - mountPath: /config-rw
-            name: config-rw
-      volumes:
-        - name: config-rw
-          emptyDir: {}
-        - configMap:
-            name: 'opentelemetry-demo-flagd-config'
-          name: config-ro
----
-# Source: opentelemetry-demo/templates/component.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
   name: opentelemetry-demo-frauddetectionservice
   labels:
     
@@ -983,10 +809,6 @@ spec:
               value: cumulative
             - name: KAFKA_SERVICE_ADDR
               value: 'opentelemetry-demo-kafka:9092'
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -1071,10 +893,6 @@ spec:
               value: 'opentelemetry-demo-recommendationservice:8080'
             - name: SHIPPING_SERVICE_ADDR
               value: 'opentelemetry-demo-shippingservice:8080'
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_COLLECTOR_HOST
               value: $(OTEL_COLLECTOR_NAME)
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
@@ -1145,14 +963,6 @@ spec:
               value: cumulative
             - name: ENVOY_PORT
               value: "8080"
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
-            - name: FLAGD_UI_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_UI_PORT
-              value: "4000"
             - name: FRONTEND_HOST
               value: 'opentelemetry-demo-frontend'
             - name: FRONTEND_PORT
@@ -1161,10 +971,6 @@ spec:
               value: 'opentelemetry-demo-grafana'
             - name: GRAFANA_SERVICE_PORT
               value: "80"
-            - name: IMAGE_PROVIDER_HOST
-              value: 'opentelemetry-demo-imageprovider'
-            - name: IMAGE_PROVIDER_PORT
-              value: "8081"
             - name: JAEGER_SERVICE_HOST
               value: 'opentelemetry-demo-jaeger-query'
             - name: JAEGER_SERVICE_PORT
@@ -1188,68 +994,6 @@ spec:
             runAsGroup: 101
             runAsNonRoot: true
             runAsUser: 101
-          volumeMounts:
-      volumes:
----
-# Source: opentelemetry-demo/templates/component.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: opentelemetry-demo-imageprovider
-  labels:
-    
-    opentelemetry.io/name: opentelemetry-demo-imageprovider
-    app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/component: imageprovider
-    app.kubernetes.io/name: opentelemetry-demo-imageprovider
-    app.kubernetes.io/version: "1.12.0"
-    app.kubernetes.io/part-of: opentelemetry-demo
-spec:
-  replicas: 1
-  revisionHistoryLimit: 10
-  selector:
-    matchLabels:
-      
-      opentelemetry.io/name: opentelemetry-demo-imageprovider
-  template:
-    metadata:
-      labels:
-        
-        opentelemetry.io/name: opentelemetry-demo-imageprovider
-        app.kubernetes.io/instance: opentelemetry-demo
-        app.kubernetes.io/component: imageprovider
-        app.kubernetes.io/name: opentelemetry-demo-imageprovider
-    spec:
-      serviceAccountName: opentelemetry-demo
-      containers:
-        - name: imageprovider
-          image: 'ghcr.io/open-telemetry/demo:1.12.0-imageprovider'
-          imagePullPolicy: IfNotPresent
-          ports:
-            
-            - containerPort: 8081
-              name: service
-          env:
-            - name: OTEL_SERVICE_NAME
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: metadata.labels['app.kubernetes.io/component']
-            - name: OTEL_COLLECTOR_NAME
-              value: 'opentelemetry-demo-otelcol'
-            - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
-            - name: IMAGE_PROVIDER_PORT
-              value: "8081"
-            - name: OTEL_COLLECTOR_PORT_GRPC
-              value: "4317"
-            - name: OTEL_COLLECTOR_HOST
-              value: $(OTEL_COLLECTOR_NAME)
-            - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=1.12.0
-          resources:
-            limits:
-              memory: 50Mi
           volumeMounts:
       volumes:
 ---
@@ -1385,10 +1129,6 @@ spec:
               value: "true"
             - name: PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION
               value: python
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -1449,10 +1189,6 @@ spec:
               value: cumulative
             - name: PAYMENT_SERVICE_PORT
               value: "8080"
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -1517,10 +1253,6 @@ spec:
               value: cumulative
             - name: PRODUCT_CATALOG_SERVICE_PORT
               value: "8080"
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -1653,10 +1385,6 @@ spec:
               value: "true"
             - name: PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION
               value: python
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -1784,124 +1512,3 @@ spec:
             runAsUser: 999
           volumeMounts:
       volumes:
----
-# Source: opentelemetry-demo/templates/flagd-config.yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: opentelemetry-demo-flagd-config
-  labels:
-
-    opentelemetry.io/name: opentelemetry-demo
-    app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/name: opentelemetry-demo
-    app.kubernetes.io/version: "1.12.0"
-    app.kubernetes.io/part-of: opentelemetry-demo
-data:
-
-  demo.flagd.json: |
-    {
-      "$schema": "https://flagd.dev/schema/v0/flags.json",
-      "flags": {
-        "productCatalogFailure": {
-          "description": "Fail product catalog service on a specific product",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "recommendationServiceCacheFailure": {
-          "description": "Fail recommendation service cache",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "adServiceManualGc": {
-          "description": "Triggers full manual garbage collections in the ad service",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "adServiceHighCpu": {
-          "description": "Triggers high cpu load in the ad service",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "adServiceFailure": {
-          "description": "Fail ad service",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "kafkaQueueProblems": {
-          "description": "Overloads Kafka queue while simultaneously introducing a consumer side delay leading to a lag spike",
-          "state": "ENABLED",
-          "variants": {
-            "on": 100,
-            "off": 0
-          },
-          "defaultVariant": "off"
-        },
-        "cartServiceFailure": {
-          "description": "Fail cart service",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "paymentServiceFailure": {
-          "description": "Fail payment service charge requests",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "paymentServiceUnreachable": {
-          "description": "Payment service is unavailable",
-          "state": "ENABLED",
-          "variants": {
-            "on": true,
-            "off": false
-          },
-          "defaultVariant": "off"
-        },
-        "loadgeneratorFloodHomepage": {
-          "description": "Flood the frontend with a large amount of requests.",
-          "state": "ENABLED",
-          "variants": {
-            "on": 100,
-            "off": 0
-          },
-          "defaultVariant": "off"
-        },
-        "imageSlowLoad": {
-          "description": "slow loading images in the frontend",
-          "state": "ENABLED",
-          "variants": {
-            "10sec": 10000,
-            "5sec": 5000,
-            "off": 0
-          },
-          "defaultVariant": "off"
-        }
-      }
-    }

@@ -69,8 +69,8 @@ build_images() {
 
     docker compose --env-file .env --env-file .env.override build \
         accounting ad cart checkout currency email fraud-detection frontend \
-        frontend-proxy image-provider load-generator payment product-catalog \
-        quote recommendation shipping flagd-ui
+        frontend-proxy load-generator payment product-catalog quote \
+        recommendation shipping
 }
 
 push_images() {
@@ -93,11 +93,9 @@ cart
 checkout
 currency
 email
-flagd-ui
 fraud-detection
 frontend
 frontend-proxy
-image-provider
 load-generator
 payment
 product-catalog

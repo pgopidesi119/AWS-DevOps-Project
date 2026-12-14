@@ -18,7 +18,6 @@ To run the Ad Service:
 
 ```sh
 export AD_PORT=8080
-export FEATURE_FLAG_GRPC_SERVICE_ADDR=featureflagservice:50053
 java -jar src/ad/target/ad-service.jar
 ```
 

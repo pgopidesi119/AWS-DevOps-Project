@@ -20,9 +20,6 @@ import (
 
 	"github.com/IBM/sarama"
 	"github.com/google/uuid"
-	otelhooks "github.com/open-feature/go-sdk-contrib/hooks/open-telemetry/pkg"
-	flagd "github.com/open-feature/go-sdk-contrib/providers/flagd/pkg"
-	"github.com/open-feature/go-sdk/openfeature"
 	"github.com/sirupsen/logrus"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -69,7 +66,6 @@ func init() {
 	}
 	log.Out = os.Stdout
 }
-
 func initResource() *sdkresource.Resource {
 	initResourcesOnce.Do(func() {
 		extraResources, _ := sdkresource.New(
@@ -160,8 +156,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	openfeature.SetProvider(flagd.NewProvider())
-	openfeature.AddHooks(otelhooks.NewTracesHook())
 
 	tracer = tp.Tracer("checkout")
 
@@ -442,12 +436,6 @@ func (cs *checkout) convertCurrency(ctx context.Context, from *pb.Money, toCurre
 
 func (cs *checkout) chargeCard(ctx context.Context, amount *pb.Money, paymentInfo *pb.CreditCardInfo) (string, error) {
 	paymentService := cs.paymentSvcClient
-	if cs.isFeatureFlagEnabled(ctx, "paymentUnreachable") {
-		badAddress := "badAddress:50051"
-		c := mustCreateClient(badAddress)
-		paymentService = pb.NewPaymentServiceClient(c)
-	}
-
 	paymentResp, err := paymentService.Charge(ctx, &pb.ChargeRequest{
 		Amount:     amount,
 		CreditCard: paymentInfo})
@@ -543,17 +531,6 @@ func (cs *checkout) sendToPostProcessor(ctx context.Context, result *pb.OrderRes
 		return
 	}
 
-	ffValue := cs.getIntFeatureFlag(ctx, "kafkaQueueProblems")
-	if ffValue > 0 {
-		log.Infof("Warning: FeatureFlag 'kafkaQueueProblems' is activated, overloading queue now.")
-		for i := 0; i < ffValue; i++ {
-			go func(i int) {
-				cs.KafkaProducerClient.Input() <- &msg
-				_ = <-cs.KafkaProducerClient.Successes()
-			}(i)
-		}
-		log.Infof("Done with #%d messages for overload simulation.", ffValue)
-	}
 }
 
 func createProducerSpan(ctx context.Context, msg *sarama.ProducerMessage) trace.Span {
@@ -580,32 +557,4 @@ func createProducerSpan(ctx context.Context, msg *sarama.ProducerMessage) trace.
 	}
 
 	return span
-}
-
-func (cs *checkout) isFeatureFlagEnabled(ctx context.Context, featureFlagName string) bool {
-	client := openfeature.NewClient("checkout")
-
-	// Default value is set to false, but you could also make this a parameter.
-	featureEnabled, _ := client.BooleanValue(
-		ctx,
-		featureFlagName,
-		false,
-		openfeature.EvaluationContext{},
-	)
-
-	return featureEnabled
-}
-
-func (cs *checkout) getIntFeatureFlag(ctx context.Context, featureFlagName string) int {
-	client := openfeature.NewClient("checkout")
-
-	// Default value is set to 0, but you could also make this a parameter.
-	featureFlagValue, _ := client.IntValue(
-		ctx,
-		featureFlagName,
-		0,
-		openfeature.EvaluationContext{},
-	)
-
-	return int(featureFlagValue)
 }

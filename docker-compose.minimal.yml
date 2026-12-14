@@ -38,7 +38,6 @@ services:
       - "${AD_PORT}"
     environment:
       - AD_PORT
-      - FLAGD_HOST
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_RESOURCE_ATTRIBUTES
@@ -69,7 +68,6 @@ services:
       - "${CART_PORT}"
     environment:
       - CART_PORT
-      - FLAGD_HOST
       - VALKEY_ADDR
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_RESOURCE_ATTRIBUTES
@@ -103,7 +101,6 @@ services:
       - CART_ADDR
       - CURRENCY_ADDR
       - EMAIL_ADDR
-      - FLAGD_HOST
       - PAYMENT_ADDR
       - PRODUCT_CATALOG_ADDR
       - SHIPPING_ADDR
@@ -216,8 +213,6 @@ services:
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - WEB_OTEL_SERVICE_NAME=frontend-web
       - OTEL_COLLECTOR_HOST
-      - FLAGD_HOST
-      - FLAGD_PORT
     depends_on:
       ad:
         condition: service_started
@@ -236,8 +231,6 @@ services:
       shipping:
         condition: service_started
       otel-collector:
-        condition: service_started
-      image-provider:
         condition: service_started
     logging: *logging
 
@@ -263,20 +256,14 @@ services:
       - LOCUST_WEB_PORT
       - GRAFANA_PORT
       - GRAFANA_HOST
-      - JAEGER_PORT
+      - JAEGER_UI_PORT
       - JAEGER_HOST
       - OTEL_COLLECTOR_HOST
-      - IMAGE_PROVIDER_HOST
-      - IMAGE_PROVIDER_PORT
       - OTEL_COLLECTOR_PORT_GRPC
       - OTEL_COLLECTOR_PORT_HTTP
       - OTEL_RESOURCE_ATTRIBUTES
       - OTEL_SERVICE_NAME=frontend-proxy
       - ENVOY_PORT
-      - FLAGD_HOST
-      - FLAGD_PORT
-      - FLAGD_UI_HOST
-      - FLAGD_UI_PORT
     depends_on:
       frontend:
         condition: service_started
@@ -286,33 +273,6 @@ services:
         condition: service_started
       grafana:
         condition: service_started
-
-  # image-provider
-  image-provider:
-    image: ${IMAGE_NAME}:${DEMO_VERSION}-image-provider
-    container_name: image-provider
-    build:
-      context: ./
-      dockerfile: ${IMAGE_PROVIDER_DOCKERFILE}
-      cache_from:
-        - ${IMAGE_NAME}:${IMAGE_VERSION}-image-provider
-    deploy:
-      resources:
-        limits:
-          memory: 120M
-    restart: unless-stopped
-    ports:
-      - "${IMAGE_PROVIDER_PORT}"
-    environment:
-      - IMAGE_PROVIDER_PORT
-      - OTEL_COLLECTOR_HOST
-      - OTEL_COLLECTOR_PORT_GRPC
-      - OTEL_SERVICE_NAME=image-provider
-      - OTEL_RESOURCE_ATTRIBUTES
-    depends_on:
-      otel-collector:
-        condition: service_started
-    logging: *logging
 
   # Load Generator
   load-generator:
@@ -343,12 +303,8 @@ services:
       - OTEL_SERVICE_NAME=load-generator
       - PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
       - LOCUST_WEB_HOST=0.0.0.0
-      - FLAGD_HOST
-      - FLAGD_PORT
     depends_on:
       frontend:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -369,7 +325,6 @@ services:
     ports:
       - "${PAYMENT_PORT}"
     environment:
-      - FLAGD_HOST
       - PAYMENT_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
@@ -397,7 +352,6 @@ services:
     ports:
       - "${PRODUCT_CATALOG_PORT}"
     environment:
-      - FLAGD_HOST
       - PRODUCT_CATALOG_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
@@ -453,7 +407,6 @@ services:
     ports:
       - "${RECOMMENDATION_PORT}"
     environment:
-      - FLAGD_HOST
       - RECOMMENDATION_PORT
       - PRODUCT_CATALOG_ADDR
       - OTEL_PYTHON_LOG_CORRELATION=true
@@ -499,31 +452,6 @@ services:
   # ******************
   # Dependent Services
   # ******************
-  # Flagd, feature flagging service
-  flagd:
-    image: ${FLAGD_IMAGE}
-    container_name: flagd
-    deploy:
-      resources:
-        limits:
-          memory: 75M
-    environment:
-      - FLAGD_OTEL_COLLECTOR_URI=${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_GRPC}
-      - FLAGD_METRICS_EXPORTER=otel
-      - OTEL_RESOURCE_ATTRIBUTES
-      - OTEL_SERVICE_NAME=flagd
-    command: [
-      "start",
-      "--uri",
-      "file:./etc/flagd/demo.flagd.json"
-    ]
-    ports:
-      - 8013
-    volumes:
-      - ./src/flagd:/etc/flagd
-    logging:
-      *logging
-
   # Valkey used by Cart service
   valkey-cart:
     image: ${VALKEY_IMAGE}
@@ -558,7 +486,7 @@ services:
           memory: 400M
     restart: unless-stopped
     ports:
-      - "${JAEGER_PORT}"         # Jaeger UI
+      - "${JAEGER_UI_PORT}"      # Jaeger UI
       - "${OTEL_COLLECTOR_PORT_GRPC}"
     environment:
       - METRICS_STORAGE_TYPE=prometheus

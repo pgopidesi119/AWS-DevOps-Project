@@ -4,9 +4,6 @@ const { context, propagation, trace, metrics } = require('@opentelemetry/api');
 const cardValidator = require('simple-card-validator');
 const { v4: uuidv4 } = require('uuid');
 
-const { OpenFeature } = require('@openfeature/server-sdk');
-const { FlagdProvider } = require('@openfeature/flagd-provider');
-const flagProvider = new FlagdProvider();
 
 const logger = require('./logger');
 const tracer = trace.getTracer('payment');
@@ -23,20 +20,6 @@ function random(arr) {
 
 module.exports.charge = async request => {
   const span = tracer.startSpan('charge');
-
-  await OpenFeature.setProviderAndWait(flagProvider);
-
-  const numberVariant =  await OpenFeature.getClient().getNumberValue("paymentFailure", 0);
-
-  if (numberVariant > 0) {
-    // n% chance to fail with app.loyalty.level=gold
-    if (Math.random() < numberVariant) {
-      span.setAttributes({'app.loyalty.level': 'gold' });
-      span.end();
-
-      throw new Error('Payment request failed. Invalid token. app.loyalty.level=gold');
-    }
-  }
 
   const {
     creditCardNumber: number,

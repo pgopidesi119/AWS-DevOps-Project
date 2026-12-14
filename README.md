@@ -24,8 +24,6 @@ flowchart LR
     subgraph storefront["Storefront"]
         direction TB
         frontend["Web frontend"]
-        flagui["Flagd UI"]
-        images["Image provider<br/>(nginx)"]
     end
 
     subgraph apis["Shopping services"]
@@ -44,7 +42,6 @@ flowchart LR
 
     subgraph platform["Shared dependencies"]
         direction TB
-        flags["Feature flags<br/>(flagd)"]
         valkey["Cart cache<br/>(Valkey)"]
         kafka["Event queue<br/>(Kafka)"]
         accounting["Accounting"]
@@ -56,8 +53,6 @@ flowchart LR
     mobile -->|HTTP| proxy
 
     proxy -->|HTTP| frontend
-    proxy -->|HTTP| flagui
-    proxy -->|HTTP| images
 
     frontend --> checkout
     frontend --> cart
@@ -75,7 +70,6 @@ flowchart LR
     shipping --> quote
 
     cart --> valkey
-    frontend --> flags
     checkout -->|events| kafka
     kafka --> accounting
     kafka --> fraud
@@ -86,12 +80,12 @@ flowchart LR
     classDef shared fill:#f1eafb,stroke:#7044a1,color:#35204d
 
     class internet,loadgen,mobile,proxy entry
-    class frontend,flagui,images edge
+    class frontend edge
     class checkout,cart,product,currency,shipping,payment,email,ad,recommendation,quote service
-    class flags,valkey,kafka,accounting,fraud shared
+    class valkey,kafka,accounting,fraud shared
 ```
 
-This is a simplified map of the main request and event paths; not every Compose or monitoring component is drawn. A browser or app sends an HTTP request to Envoy, which routes it to the frontend. The frontend and backend services then communicate with one another; many internal calls use gRPC (a way for programs to call one another over a network). Some work is sent as events through Kafka instead of waiting for another service to finish.
+This is a simplified map of the main request and event paths; not every Compose or monitoring component is drawn. Internet browsers, the React Native app, and the load generator send HTTP requests through Envoy, which forwards storefront traffic directly to the web frontend. The frontend and backend services then communicate with one another; many internal calls use gRPC (a way for programs to call one another over a network). Some work is sent as events through Kafka instead of waiting for another service to finish.
 
 ### Example: placing an order
 
@@ -121,8 +115,6 @@ This is a simplified map of the main request and event paths; not every Compose 
 | **Email** | Demonstrates sending an order-related email. |
 | **Accounting** | Processes order events for accounting-related work. |
 | **Fraud Detection** | Processes order events for fraud-detection-related work. |
-| **Flagd / Flagd UI** | Provides feature flags (settings that can turn demo features on or off) and a UI for viewing them. |
-| **Image Provider** | Serves product images to the storefront. |
 
 ### Shared infrastructure and monitoring
 
@@ -200,7 +192,7 @@ The manifests in `kubernetes/` use a few common Kubernetes building blocks:
 - A **Deployment** describes which container image to run and how many copies should be kept running.
 - A **Service** gives a group of running copies a stable network address so other services can reach them.
 - An **Ingress** describes how incoming web traffic reaches a service. This project has an ingress manifest for the frontend proxy.
-- A **ConfigMap** provides non-secret configuration to an application; this project includes one for feature flags.
+- A **ConfigMap** provides non-secret configuration to an application.
 
 The files in this folder are application deployment instructions; they do not create the AWS cluster itself.
 

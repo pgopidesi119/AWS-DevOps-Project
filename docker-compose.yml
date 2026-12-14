@@ -66,8 +66,6 @@ services:
       - "${AD_PORT}"
     environment:
       - AD_PORT
-      - FLAGD_HOST
-      - FLAGD_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_RESOURCE_ATTRIBUTES
@@ -77,8 +75,6 @@ services:
       - _JAVA_OPTIONS
     depends_on:
       otel-collector:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -100,8 +96,6 @@ services:
       - "${CART_PORT}"
     environment:
       - CART_PORT
-      - FLAGD_HOST
-      - FLAGD_PORT
       - VALKEY_ADDR
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
@@ -112,8 +106,6 @@ services:
       valkey-cart:
         condition: service_started
       otel-collector:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -134,8 +126,6 @@ services:
     ports:
       - "${CHECKOUT_PORT}"
     environment:
-      - FLAGD_HOST
-      - FLAGD_PORT
       - CHECKOUT_PORT
       - CART_ADDR
       - CURRENCY_ADDR
@@ -166,8 +156,6 @@ services:
         condition: service_started
       kafka:
         condition: service_healthy
-      flagd:
-        condition: service_started
     logging: *logging
 
   # Currency service
@@ -220,8 +208,6 @@ services:
     environment:
       - APP_ENV=production
       - EMAIL_PORT
-      - FLAGD_HOST
-      - FLAGD_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_RESOURCE_ATTRIBUTES
@@ -248,8 +234,6 @@ services:
           memory: 300M
     restart: unless-stopped
     environment:
-      - FLAGD_HOST
-      - FLAGD_PORT
       - KAFKA_ADDR
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
@@ -298,8 +282,6 @@ services:
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - WEB_OTEL_SERVICE_NAME=frontend-web
       - OTEL_COLLECTOR_HOST
-      - FLAGD_HOST
-      - FLAGD_PORT
     depends_on:
       ad:
         condition: service_started
@@ -318,10 +300,6 @@ services:
       shipping:
         condition: service_started
       otel-collector:
-        condition: service_started
-      image-provider:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -352,8 +330,6 @@ services:
       - JAEGER_UI_PORT
       - JAEGER_HOST
       - OTEL_COLLECTOR_HOST
-      - IMAGE_PROVIDER_HOST
-      - IMAGE_PROVIDER_PORT
       - OTEL_COLLECTOR_PORT_GRPC
       - OTEL_COLLECTOR_PORT_HTTP
       - OTEL_RESOURCE_ATTRIBUTES
@@ -361,10 +337,6 @@ services:
       - ENVOY_PORT
       - ENVOY_ADDR
       - ENVOY_ADMIN_PORT
-      - FLAGD_HOST
-      - FLAGD_PORT
-      - FLAGD_UI_HOST
-      - FLAGD_UI_PORT
     depends_on:
       frontend:
         condition: service_started
@@ -374,36 +346,7 @@ services:
         condition: service_started
       grafana:
         condition: service_started
-      flagd-ui:
-        condition: service_started
     dns_search: ""
-
-  # image-provider
-  image-provider:
-    image: ${IMAGE_NAME}:${DEMO_VERSION}-image-provider
-    container_name: image-provider
-    build:
-      context: ./
-      dockerfile: ${IMAGE_PROVIDER_DOCKERFILE}
-      cache_from:
-        - ${IMAGE_NAME}:${IMAGE_VERSION}-image-provider
-    deploy:
-      resources:
-        limits:
-          memory: 120M
-    restart: unless-stopped
-    ports:
-      - "${IMAGE_PROVIDER_PORT}"
-    environment:
-      - IMAGE_PROVIDER_PORT
-      - OTEL_COLLECTOR_HOST
-      - OTEL_COLLECTOR_PORT_GRPC
-      - OTEL_RESOURCE_ATTRIBUTES
-      - OTEL_SERVICE_NAME=image-provider
-    depends_on:
-      otel-collector:
-        condition: service_started
-    logging: *logging
 
   # Load Generator
   load-generator:
@@ -434,13 +377,8 @@ services:
       - OTEL_SERVICE_NAME=load-generator
       - PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
       - LOCUST_WEB_HOST=0.0.0.0
-      - FLAGD_HOST
-      - FLAGD_PORT
-      - FLAGD_OFREP_PORT
     depends_on:
       frontend:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -463,16 +401,12 @@ services:
     environment:
       - IPV6_ENABLED
       - PAYMENT_PORT
-      - FLAGD_HOST
-      - FLAGD_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_RESOURCE_ATTRIBUTES
       - OTEL_SERVICE_NAME=payment
     depends_on:
       otel-collector:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -495,8 +429,6 @@ services:
     environment:
       - PRODUCT_CATALOG_PORT
       - PRODUCT_CATALOG_RELOAD_INTERVAL
-      - FLAGD_HOST
-      - FLAGD_PORT
       - GOMEMLIMIT=16MiB
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
@@ -506,8 +438,6 @@ services:
       - ./src/product-catalog/products:/usr/src/app/products
     depends_on:
       otel-collector:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -553,15 +483,13 @@ services:
     deploy:
       resources:
         limits:
-          memory: 500M               # This is high to enable supporting the recommendationCache feature flag use case
+          memory: 500M
     restart: unless-stopped
     ports:
       - "${RECOMMENDATION_PORT}"
     environment:
       - RECOMMENDATION_PORT
       - PRODUCT_CATALOG_ADDR
-      - FLAGD_HOST
-      - FLAGD_PORT
       - OTEL_PYTHON_LOG_CORRELATION=true
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
@@ -572,8 +500,6 @@ services:
       product-catalog:
         condition: service_started
       otel-collector:
-        condition: service_started
-      flagd:
         condition: service_started
     logging: *logging
 
@@ -609,66 +535,6 @@ services:
   # ******************
   # Dependent Services
   # ******************
-  # Flagd, feature flagging service
-  flagd:
-    image: ${FLAGD_IMAGE}
-    container_name: flagd
-    deploy:
-      resources:
-        limits:
-          memory: 75M
-    restart: unless-stopped
-    environment:
-      - FLAGD_OTEL_COLLECTOR_URI=${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_GRPC}
-      - FLAGD_METRICS_EXPORTER=otel
-      - GOMEMLIMIT=60MiB
-      - OTEL_RESOURCE_ATTRIBUTES
-      - OTEL_SERVICE_NAME=flagd
-    command: [
-      "start",
-      "--uri",
-      "file:./etc/flagd/demo.flagd.json"
-    ]
-    ports:
-      - "${FLAGD_PORT}"
-      - "${FLAGD_OFREP_PORT}"
-    volumes:
-      - ./src/flagd:/etc/flagd
-    logging:
-      *logging
-
-  # Flagd UI for configuring the feature flag service
-  flagd-ui:
-    image: ${IMAGE_NAME}:${DEMO_VERSION}-flagd-ui
-    container_name: flagd-ui
-    build:
-      context: ./
-      dockerfile: ${FLAGD_UI_DOCKERFILE}
-      cache_from:
-        - ${IMAGE_NAME}:${IMAGE_VERSION}-flagd-ui
-    deploy:
-      resources:
-        limits:
-          memory: 200M
-    restart: always
-    environment:
-      - FLAGD_UI_PORT
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
-      - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-      - OTEL_RESOURCE_ATTRIBUTES
-      - OTEL_SERVICE_NAME=flagd-ui
-      - SECRET_KEY_BASE=yYrECL4qbNwleYInGJYvVnSkwJuSQJ4ijPTx5tirGUXrbznFIBFVJdPl5t6O9ASw
-      - PHX_HOST=localhost
-    ports:
-      - "${FLAGD_UI_PORT}"
-    depends_on:
-      otel-collector:
-        condition: service_started
-      flagd:
-        condition: service_started
-    volumes:
-      - ./src/flagd:/app/data
-
   # Kafka used by Checkout, Accounting, and Fraud Detection services
   kafka:
     image: ${IMAGE_NAME}:${DEMO_VERSION}-kafka
@@ -814,8 +680,6 @@ services:
     logging: *logging
     environment:
       - FRONTEND_PROXY_ADDR
-      - IMAGE_PROVIDER_HOST
-      - IMAGE_PROVIDER_PORT
       - HOST_FILESYSTEM
       - OTEL_COLLECTOR_HOST
       - OTEL_COLLECTOR_PORT_GRPC

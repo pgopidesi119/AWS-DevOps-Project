@@ -64,15 +64,6 @@ patches:
       group: apps
       version: v1
       kind: Deployment
-      name: flagd
-    patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/1/image
-        value: "ghcr.io/open-telemetry/demo:2.0.2-flagd-ui" # ci-image:flagd-ui
-  - target:
-      group: apps
-      version: v1
-      kind: Deployment
       name: fraud-detection
     patch: |-
       - op: replace
@@ -96,15 +87,6 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/image
         value: "ghcr.io/open-telemetry/demo:2.0.2-frontend-proxy" # ci-image:frontend-proxy
-  - target:
-      group: apps
-      version: v1
-      kind: Deployment
-      name: image-provider
-    patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/image
-        value: "ghcr.io/open-telemetry/demo:2.0.2-image-provider" # ci-image:image-provider
   - target:
       group: apps
       version: v1

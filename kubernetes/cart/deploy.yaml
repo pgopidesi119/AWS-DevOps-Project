@@ -53,10 +53,6 @@ spec:
               value: http://*:$(CART_SERVICE_PORT)
             - name: VALKEY_ADDR
               value: 'opentelemetry-demo-valkey:6379'
-            - name: FLAGD_HOST
-              value: 'opentelemetry-demo-flagd'
-            - name: FLAGD_PORT
-              value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
