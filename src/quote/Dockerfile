@@ -1,7 +1,3 @@
-# Copyright The OpenTelemetry Authors
-# SPDX-License-Identifier: Apache-2.0
-
-
 FROM php:8.3-cli AS base
 
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
@@ -31,5 +27,5 @@ RUN composer install \
     --prefer-dist
 
 FROM base AS final
-COPY --from=vendor /tmp/vendor/ ./vendor/
-COPY ./src/quote/ /var/www
+COPY --from=vendor --chown=www-data:www-data /tmp/vendor/ ./vendor/
+COPY --chown=www-data:www-data ./src/quote/ /var/www

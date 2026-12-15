@@ -1,31 +1,22 @@
-FROM golang:1.22-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 WORKDIR /usr/src/app/
 
-# Use Go build cache for dependencies
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    mkdir -p /root/.cache/go-build
-
-# Copy
 COPY ./src/product-catalog/go.mod ./src/product-catalog/go.sum ./
-
-# Download
 RUN go mod download
 
-# Copy the rest of the source code
 COPY ./src/product-catalog/ ./
-
 RUN go build -o product-catalog .
 
-####################################
-
-FROM alpine AS release
+FROM alpine AS runner
 
 WORKDIR /usr/src/app/
 
-COPY ./src/product-catalog/products/ ./products/
-COPY --from=builder /usr/src/app/product-catalog/ ./
+RUN addgroup -S -g 1001 appgroup && adduser -S -D -u 1001 -G appgroup appuser
+COPY --chown=appuser:appgroup ./src/product-catalog/products/ ./products/
+COPY --from=builder --chown=appuser:appgroup /usr/src/app/product-catalog ./
 
 ENV PRODUCT_CATALOG_PORT=8088
+ENV HOME=/home/appuser
+USER appuser
 ENTRYPOINT [ "./product-catalog" ]

@@ -75,7 +75,7 @@ services:
       - ASPNETCORE_URLS=http://*:${CART_PORT}
     depends_on:
       valkey-cart:
-        condition: service_started
+        condition: service_healthy
       otel-collector:
         condition: service_started
     logging: *logging
@@ -158,7 +158,8 @@ services:
     image: ${IMAGE_NAME}:${DEMO_VERSION}-email
     container_name: email
     build:
-      context: ./src/email
+      context: ./
+      dockerfile: ${EMAIL_DOCKERFILE}
       cache_from:
         - ${IMAGE_NAME}:${IMAGE_VERSION}-email
     deploy:
@@ -464,6 +465,11 @@ services:
     restart: unless-stopped
     ports:
       - "${VALKEY_PORT}"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     logging: *logging
 
 

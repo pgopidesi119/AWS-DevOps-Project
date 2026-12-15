@@ -1,41 +1,37 @@
-# Copyright The OpenTelemetry Authors
-# SPDX-License-Identifier: Apache-2.0
-# Copyright 2021 Google LLC
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#      http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
-# https://mcr.microsoft.com/v2/dotnet/sdk/tags/list
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0 AS builder
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0 AS deps
 ARG TARGETARCH
 
-WORKDIR /usr/src/app/
+WORKDIR /usr/src/app
 
+COPY ./src/cart/src/cart.csproj ./src/
+COPY ./pb/ ./pb/
+RUN case "$TARGETARCH" in \
+      amd64) rid=linux-musl-x64 ;; \
+      arm64) rid=linux-musl-arm64 ;; \
+      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && dotnet restore ./src/cart.csproj -r "$rid"
+
+FROM deps AS builder
+ARG TARGETARCH
+WORKDIR /usr/src/app
 COPY ./src/cart/ ./
 COPY ./pb/ ./pb/
+RUN case "$TARGETARCH" in \
+      amd64) rid=linux-musl-x64 ;; \
+      arm64) rid=linux-musl-arm64 ;; \
+      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && dotnet publish ./src/cart.csproj -r "$rid" --no-restore -o /cart
 
-RUN dotnet restore ./src/cart.csproj -r linux-musl-$TARGETARCH
+FROM mcr.microsoft.com/dotnet/runtime-deps:8.0-alpine3.20 AS runner
+WORKDIR /usr/src/app
+RUN addgroup -S -g 1001 appgroup && adduser -S -D -u 1001 -G appgroup appuser
+COPY --from=builder --chown=appuser:appgroup /cart/ ./
 
-RUN dotnet publish ./src/cart.csproj -r linux-musl-$TARGETARCH --no-restore -o /cart
-
-# -----------------------------------------------------------------------------
-
-# https://mcr.microsoft.com/v2/dotnet/runtime-deps/tags/list
-FROM mcr.microsoft.com/dotnet/runtime-deps:8.0-alpine3.20
-
-WORKDIR /usr/src/app/
-COPY --from=builder /cart/ ./
-
+ENV HOME=/home/appuser
 ENV DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false
 
 EXPOSE ${CART_PORT}
+USER appuser
 ENTRYPOINT [ "./cart" ]

@@ -1,8 +1,4 @@
-# Copyright The OpenTelemetry Authors
-# SPDX-License-Identifier: Apache-2.0
-
-
-FROM golang:1.22-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 WORKDIR /usr/src/app/
 
@@ -16,11 +12,14 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
     --mount=type=bind,rw,source=./src/checkout,target=. \
     go build -ldflags "-s -w" -o /go/bin/checkout/ ./
 
-FROM alpine
+FROM alpine AS runner
 
 WORKDIR /usr/src/app/
 
-COPY --from=builder /go/bin/checkout/ ./
+RUN addgroup -S -g 1001 appgroup && adduser -S -D -u 1001 -G appgroup appuser
+COPY --from=builder --chown=appuser:appgroup /go/bin/checkout/ ./
 
+ENV HOME=/home/appuser
 EXPOSE ${CHECKOUT_PORT}
+USER appuser
 ENTRYPOINT [ "./checkout" ]

@@ -1,6 +1,7 @@
 FROM cypress/included:10.3.1-typescript
 WORKDIR /app
-COPY ./src/frontend .
-RUN npm clean-install
+COPY ./src/frontend/package*.json ./
+RUN npm ci
+COPY ./src/frontend/ ./
 
 ENTRYPOINT ["cypress", "run"]

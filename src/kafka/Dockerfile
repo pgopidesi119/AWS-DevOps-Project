@@ -1,10 +1,5 @@
-# Copyright The OpenTelemetry Authors
-# SPDX-License-Identifier: Apache-2.0
-
-
 FROM apache/kafka:3.7.0
 
-USER root
 ARG OTEL_JAVA_AGENT_VERSION
 
 USER appuser

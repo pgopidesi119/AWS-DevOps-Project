@@ -1,12 +1,7 @@
-# Copyright The OpenTelemetry Authors
-# SPDX-License-Identifier: Apache-2.0
-
 FROM opensearchproject/opensearch:3.2.0
 
 USER 0
 
-# Remove plugins in dependency order - remove dependent plugins first
-# These plugins are not needed for basic log storage and retrieval in the demo
 RUN /usr/share/opensearch/bin/opensearch-plugin remove opensearch-security-analytics && \
     /usr/share/opensearch/bin/opensearch-plugin remove opensearch-alerting && \
     /usr/share/opensearch/bin/opensearch-plugin remove opensearch-anomaly-detection && \
@@ -29,11 +24,5 @@ RUN /usr/share/opensearch/bin/opensearch-plugin remove opensearch-security-analy
     /usr/share/opensearch/bin/opensearch-plugin remove opensearch-system-templates && \
     /usr/share/opensearch/bin/opensearch-plugin remove opensearch-ubi && \
     /usr/share/opensearch/bin/opensearch-plugin remove query-insights
-
-# Keep only these essential plugins:
-# - opensearch-security (authentication/authorization) - already disabled via env var
-# - opensearch-index-management (index lifecycle management)
-# - opensearch-sql (SQL query support for Grafana PPL queries)
-# - opensearch-job-scheduler (task scheduling)
 
 USER 1000

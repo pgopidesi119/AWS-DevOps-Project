@@ -84,7 +84,7 @@ services:
       shipping:
         condition: service_started
       kafka:
-        condition: service_started
+        condition: service_healthy
 
   tracetest-server:
     image: ${TRACETEST_IMAGE}

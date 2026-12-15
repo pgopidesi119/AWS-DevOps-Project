@@ -44,6 +44,8 @@ services:
         condition: service_started
       kafka:
         condition: service_healthy
+      postgresql:
+        condition: service_healthy
     logging: *logging
 
   # AdService
@@ -104,7 +106,7 @@ services:
       - ASPNETCORE_URLS=http://*:${CART_PORT}
     depends_on:
       valkey-cart:
-        condition: service_started
+        condition: service_healthy
       otel-collector:
         condition: service_started
     logging: *logging
@@ -563,11 +565,11 @@ services:
       # Workaround on OSX for https://bugs.openjdk.org/browse/JDK-8345296
       - _JAVA_OPTIONS
     healthcheck:
-      test: nc -z kafka 9092
-      start_period: 10s
-      interval: 5s
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "kafka:9092"]
+      start_period: 20s
+      interval: 10s
       timeout: 10s
-      retries: 10
+      retries: 12
     logging: *logging
 
   # Postgresql used by Accounting service
@@ -590,6 +592,12 @@ services:
       - POSTGRES_USER=root
       - POSTGRES_PASSWORD
       - POSTGRES_DB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      start_period: 10s
+      interval: 5s
+      timeout: 3s
+      retries: 20
     logging: *logging
 
   # Valkey used by Cart service
@@ -604,6 +612,11 @@ services:
     restart: unless-stopped
     ports:
       - "${VALKEY_PORT}"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     logging: *logging
 
 
